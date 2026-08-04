@@ -14,6 +14,7 @@ const KakaoMap = ({ places, routeSegments, selectedPlaceId, onSelectPlace }) => 
 
             // Check if Kakao Maps API is loaded
             if (!window.kakao) {
+                console.log('⏳ Waiting for Kakao object...');
                 setTimeout(initMap, 500);
                 return;
             }
@@ -31,6 +32,7 @@ const KakaoMap = ({ places, routeSegments, selectedPlaceId, onSelectPlace }) => 
                     const map = new window.kakao.maps.Map(mapContainer.current, mapOptions);
                     mapRef.current = map;
                     setIsLoading(false);
+                    console.log('✅ Kakao Map initialized successfully');
                 } catch (err) {
                     console.error('Map initialization error:', err);
                     setError('지도 초기화 중 오류가 발생했습니다: ' + err.message);
@@ -49,12 +51,21 @@ const KakaoMap = ({ places, routeSegments, selectedPlaceId, onSelectPlace }) => 
 
     // Update map content when data changes
     useEffect(() => {
+        console.log('🔄 KakaoMap useEffect triggered');
+        console.log('  - isLoading:', isLoading);
+        console.log('  - mapRef.current:', !!mapRef.current);
+        console.log('  - window.kakao:', !!window.kakao);
+        console.log('  - places:', places);
+        console.log('  - routeSegments:', routeSegments);
+
         // Wait for map to be fully loaded
         if (isLoading || !mapRef.current || !window.kakao) {
+            console.log('⏳ Map is still loading, skipping content update');
             return;
         }
 
         if (!places || places.length === 0) {
+            console.warn('⚠️ No places data to display');
             return;
         }
 
@@ -109,6 +120,7 @@ const KakaoMap = ({ places, routeSegments, selectedPlaceId, onSelectPlace }) => 
 
         // Draw route segments with styles based on transport mode
         if (routeSegments && routeSegments.length > 0) {
+            console.log(`✅ Drawing ${routeSegments.length} route segments`, routeSegments);
 
             // Mode-based styling
             const getModeStyle = (mode) => {
@@ -123,10 +135,13 @@ const KakaoMap = ({ places, routeSegments, selectedPlaceId, onSelectPlace }) => 
                 }
             };
 
-            routeSegments.forEach((segment) => {
+            routeSegments.forEach((segment, index) => {
                 if (!segment.path || segment.path.length === 0) {
+                    console.warn(`⚠️ Segment ${index} has no path data`);
                     return;
                 }
+
+                console.log(`📍 Segment ${index} mode: ${segment.mode}, path sample:`, segment.path[0]);
 
                 const path = segment.path.map(coord => {
                     // Ensure coords are numbers

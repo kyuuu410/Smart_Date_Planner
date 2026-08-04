@@ -1,11 +1,29 @@
 import React from 'react';
 import { Calendar, MapPin, Navigation, Plus, ExternalLink } from 'lucide-react';
-import { formatDateFull, getRealmEmoji } from '../../utils/cultureUtils';
 
 const NearbyEvents = ({ events, onAddToCourse }) => {
     if (!events || events.length === 0) {
         return null;
     }
+
+    const formatDate = (dateStr) => {
+        if (!dateStr || dateStr.length !== 8) return dateStr;
+        return `${dateStr.slice(0, 4)}.${dateStr.slice(4, 6)}.${dateStr.slice(6, 8)}`;
+    };
+
+    const getRealmEmoji = (realm) => {
+        const emojis = {
+            '전시': '🎨',
+            '연극': '🎭',
+            '음악': '🎵',
+            '콘서트': '🎵',
+            '뮤지컬': '🎼',
+            '무용': '💃',
+            '축제': '🎉',
+            '교육': '📚',
+        };
+        return emojis[realm] || '🎭';
+    };
 
     return (
         <div className="mb-6 bg-gradient-to-br from-purple-50 to-pink-50 p-5 rounded-3xl border border-purple-100">
@@ -65,7 +83,7 @@ const NearbyEvents = ({ events, onAddToCourse }) => {
                                 </div>
                                 <div className="flex items-center gap-1 mt-1 text-xs text-purple-600">
                                     <Calendar className="w-3 h-3" />
-                                    <span>{formatDateFull(event.startDate)} ~ {formatDateFull(event.endDate)}</span>
+                                    <span>{formatDate(event.startDate)} ~ {formatDate(event.endDate)}</span>
                                 </div>
                             </div>
                         </div>

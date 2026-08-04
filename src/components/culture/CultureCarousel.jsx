@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, MapPin, ChevronLeft, ChevronRight, Palette } from 'lucide-react';
+import { Calendar, MapPin, Clock, ChevronLeft, ChevronRight, Loader2, Palette } from 'lucide-react';
 import { getTodayCultureEvents } from '../../services/api';
-import { formatDateShort, getRealmEmoji } from '../../utils/cultureUtils';
 
 const CultureCarousel = ({ sido = "서울", onEventClick }) => {
     const [events, setEvents] = useState([]);
@@ -27,6 +26,25 @@ const CultureCarousel = ({ sido = "서울", onEventClick }) => {
             : scrollPosition + scrollAmount;
         containerRef.current.scrollTo({ left: newPosition, behavior: 'smooth' });
         setScrollPosition(newPosition);
+    };
+
+    const formatDate = (dateStr) => {
+        if (!dateStr || dateStr.length !== 8) return dateStr;
+        return `${dateStr.slice(4, 6)}.${dateStr.slice(6, 8)}`;
+    };
+
+    const getRealmEmoji = (realm) => {
+        const emojis = {
+            '전시': '🎨',
+            '연극': '🎭',
+            '음악': '🎵',
+            '콘서트': '🎵',
+            '뮤지컬': '🎼',
+            '무용': '💃',
+            '축제': '🎉',
+            '교육': '📚',
+        };
+        return emojis[realm] || '🎭';
     };
 
     if (isLoading) {
@@ -128,7 +146,7 @@ const CultureCarousel = ({ sido = "서울", onEventClick }) => {
                             </div>
                             <div className="flex items-center gap-1 mt-1 text-xs text-purple-600 font-medium">
                                 <Calendar className="w-3 h-3" />
-                                <span>{formatDateShort(event.startDate)} ~ {formatDateShort(event.endDate)}</span>
+                                <span>{formatDate(event.startDate)} ~ {formatDate(event.endDate)}</span>
                             </div>
                         </div>
                     </div>

@@ -120,7 +120,6 @@ export const calculateTotalCost = (steps, routeSegments, formData, location = ''
         // Skip move type steps
         if (step.type === 'move') return;
 
-        const category = step.category || '';
         let price = 0;
 
         // Use actual price if available
@@ -136,9 +135,13 @@ export const calculateTotalCost = (steps, routeSegments, formData, location = ''
             price = cafeBudget;
             console.log(`📊 Using budget for ${step.name}: ${price}원`);
         } else if (step.type === 'activity') {
-            // Activity: don't add if no actual price (free venue or unknown)
-            console.log(`⚠️ No actual price for activity ${step.name}, skipping`);
-            return;
+            const category = step.category || '';
+            price = Math.round(getCategoryPrice(category, restaurantBudget + cafeBudget) * locationMultiplier);
+            if (price <= 0) {
+                console.log(`⚠️ No actual price for activity ${step.name}, skipping`);
+                return;
+            }
+            console.log(`📊 Using category fallback for ${step.name}: ${price}원`);
         }
 
         switch (step.type) {

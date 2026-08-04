@@ -1,14 +1,10 @@
 import os
-import math
-import logging
 import requests
 from dotenv import load_dotenv
 
 load_dotenv()
 
-logger = logging.getLogger(__name__)
 KAKAO_REST_API_KEY = os.getenv("KAKAO_REST_API_KEY")
-
 
 def kakao_geocode(address: str):
     """
@@ -16,7 +12,7 @@ def kakao_geocode(address: str):
     Returns: (lng, lat) tuple or None
     """
     if not KAKAO_REST_API_KEY:
-        logger.warning("Kakao REST API key missing")
+        print("⚠️ Kakao REST API key missing")
         return None
     
     url = "https://dapi.kakao.com/v2/local/search/address.json"
@@ -31,18 +27,18 @@ def kakao_geocode(address: str):
                 doc = data["documents"][0]
                 lng = float(doc["x"])
                 lat = float(doc["y"])
+                print(f"✅ Kakao Geocoding: {address} → ({lng}, {lat})")
                 return (lng, lat)
             else:
-                logger.debug(f"No geocoding results for: {address}")
+                print(f"⚠️ No geocoding results for: {address}")
         else:
-            logger.warning(f"Kakao Geocoding API error: {response.status_code}")
+            print(f"⚠️ Kakao Geocoding API error: {response.status_code}")
     except requests.exceptions.Timeout:
-        logger.warning(f"Timeout while geocoding: {address}")
+        print(f"⏱️ Timeout while geocoding: {address}")
     except Exception as e:
-        logger.error(f"Error in Kakao geocoding: {e}")
+        print(f"❌ Error in Kakao geocoding: {e}")
     
     return None
-
 
 def kakao_directions(start_lng, start_lat, end_lng, end_lat):
     """
@@ -50,7 +46,7 @@ def kakao_directions(start_lng, start_lat, end_lng, end_lat):
     Returns: route data with path coordinates, distance, duration
     """
     if not KAKAO_REST_API_KEY:
-        logger.warning("Kakao REST API key missing")
+        print("⚠️ Kakao REST API key missing")
         return None
     
     url = "https://apis-navi.kakaomobility.com/v1/directions"
@@ -61,7 +57,7 @@ def kakao_directions(start_lng, start_lat, end_lng, end_lat):
     params = {
         "origin": f"{start_lng},{start_lat}",
         "destination": f"{end_lng},{end_lat}",
-        "priority": "RECOMMEND"
+        "priority": "RECOMMEND"  # RECOMMEND, TIME, DISTANCE
     }
     
     try:
@@ -73,6 +69,7 @@ def kakao_directions(start_lng, start_lat, end_lng, end_lat):
                 sections = route.get("sections", [])
                 
                 if sections:
+                    # Extract path coordinates from all sections
                     path_coords = []
                     total_distance = 0
                     total_duration = 0
@@ -81,26 +78,31 @@ def kakao_directions(start_lng, start_lat, end_lng, end_lat):
                         total_distance += section.get("distance", 0)
                         total_duration += section.get("duration", 0)
                         
+                        # Extract road coordinates
                         for road in section.get("roads", []):
                             vertexes = road.get("vertexes", [])
+                            # vertexes is [lng1, lat1, lng2, lat2, ...]
                             for i in range(0, len(vertexes), 2):
                                 if i + 1 < len(vertexes):
                                     path_coords.append([vertexes[i], vertexes[i + 1]])
                     
+                    print(f"✅ Kakao Directions: {total_distance}m, {total_duration}s, {len(path_coords)} points")
+                    
                     return {
-                        "path": path_coords,
-                        "distance": total_distance,
-                        "duration": total_duration,
+                        "path": path_coords,  # [[lng, lat], ...]
+                        "distance": total_distance,  # meters
+                        "duration": total_duration,  # seconds
                         "summary": route.get("summary", {})
                     }
             else:
-                logger.debug("No routes found")
+                print(f"⚠️ No routes found")
         else:
-            logger.warning(f"Kakao Directions API error: {response.status_code}")
+            print(f"⚠️ Kakao Directions API error: {response.status_code}")
+            print(f"   Response: {response.text[:200]}")
     except requests.exceptions.Timeout:
-        logger.warning("Timeout while getting directions")
+        print(f"⏱️ Timeout while getting directions")
     except Exception as e:
-        logger.error(f"Error in Kakao directions: {e}")
+        print(f"❌ Error in Kakao directions: {e}")
     
     return None
 
@@ -111,7 +113,7 @@ def kakao_walk_directions(start_lng, start_lat, end_lng, end_lat):
     Returns: route data with path coordinates, distance, duration
     """
     if not KAKAO_REST_API_KEY:
-        logger.warning("Kakao REST API key missing")
+        print("⚠️ Kakao REST API key missing")
         return None
     
     url = "https://apis-navi.kakaomobility.com/v1/directions"
@@ -122,8 +124,8 @@ def kakao_walk_directions(start_lng, start_lat, end_lng, end_lat):
     params = {
         "origin": f"{start_lng},{start_lat}",
         "destination": f"{end_lng},{end_lat}",
-        "priority": "DISTANCE",
-        "car_type": 7
+        "priority": "DISTANCE",  # Shorter distance for walking
+        "car_type": 7  # Smallest vehicle for more walkable routes
     }
     
     try:
@@ -149,8 +151,11 @@ def kakao_walk_directions(start_lng, start_lat, end_lng, end_lat):
                                 if i + 1 < len(vertexes):
                                     path_coords.append([vertexes[i], vertexes[i + 1]])
                     
-                    # Adjust duration for walking (4km/h walking speed)
-                    walking_duration = int((total_distance / 1000) / 4 * 3600)
+                    # Adjust duration for walking (assuming 4km/h walking speed)
+                    # Car duration is in seconds, convert distance to walking time
+                    walking_duration = int((total_distance / 1000) / 4 * 3600)  # hours to seconds
+                    
+                    print(f"🚶 Kakao Walk Directions: {total_distance}m, {walking_duration}s, {len(path_coords)} points")
                     
                     return {
                         "path": path_coords,
@@ -160,22 +165,24 @@ def kakao_walk_directions(start_lng, start_lat, end_lng, end_lat):
                         "summary": route.get("summary", {})
                     }
             else:
-                logger.debug("No walking routes found")
+                print(f"⚠️ No walking routes found")
         else:
-            logger.warning(f"Kakao Walk Directions API error: {response.status_code}")
+            print(f"⚠️ Kakao Walk Directions API error: {response.status_code}")
     except requests.exceptions.Timeout:
-        logger.warning("Timeout while getting walking directions")
+        print(f"⏱️ Timeout while getting walking directions")
     except Exception as e:
-        logger.error(f"Error in Kakao walking directions: {e}")
+        print(f"❌ Error in Kakao walking directions: {e}")
     
     return None
 
 
 def calculate_straight_line_route(start_lng, start_lat, end_lng, end_lat):
     """
-    Calculate straight line route for transit.
+    Calculate straight line route for transit (since Kakao doesn't provide transit API).
     Returns estimated transit time based on distance.
     """
+    import math
+    
     # Calculate distance using Haversine formula
     R = 6371000  # Earth radius in meters
     
@@ -188,13 +195,16 @@ def calculate_straight_line_route(start_lng, start_lat, end_lng, end_lat):
     c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
     distance = R * c
     
-    # Estimate transit time (20km/h including wait time)
-    duration = int((distance / 1000) / 20 * 3600)
+    # Estimate transit time (assuming average 20km/h including wait time)
+    duration = int((distance / 1000) / 20 * 3600)  # seconds
     
+    # Create simple path with just start and end points
     path = [
         [start_lng, start_lat],
         [end_lng, end_lat]
     ]
+    
+    print(f"🚇 Transit (straight line): {distance:.0f}m, {duration}s")
     
     return {
         "path": path,
@@ -219,6 +229,7 @@ def get_directions_by_mode(start_lng, start_lat, end_lng, end_lat, mode="차량"
         if result:
             result["mode"] = "walk"
             return result
+        # Fallback to straight line if walk API fails
         return calculate_straight_line_route(start_lng, start_lat, end_lng, end_lat)
     
     elif mode == "차량":
